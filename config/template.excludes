@@ -1,0 +1,61 @@
+# -------------------------
+# Ignore chache directories for each user and root
+#re:^home/([^/])+/.cache
+#re:^root/.cache
+
+# -------------------------
+# Ignore mounts in media or mnt for each user and root
+re:^home/([^/])+/[Dd]ownloads
+re:^home/([^/])+/media
+re:^home/([^/])+/mnt
+re:^home/([^/])+/([Tt]emp|[Tt]mp|\.[Tt]mp)
+
+re:^root/[Dd]ownloads
+re:^root/media
+re:^root/mnt
+
+# -------------------------
+# Ignore trash for each user and root
+re:^home/([^/])+/.local/share/Trash
+re:^root/.local/share/Trash
+
+# -------------------------
+# Excludes for controll files of other systems
+*/.DS_Store
+*/._.DS_Store
+*/._*
+*/@eaDir
+*/.cache
+*/.recycle
+*/#recycle
+
+# -------------------------
+# Excludes for System files
+re:^var/cache
+re:^var/lock
+re:^var/run
+re:^var/tmp
+
+# -------------------------
+# Recommended excludes for log files and database WAL files
+# These prevent backing up frequently-changing log files and InfluxDB WALs
+# which are transient and can cause "file changed while we backed it up" errors.
+# Add or remove patterns as needed per config-set `<CONFIG_SET>.excludes`.
+
+# General logs (absolute and relative matches)
+re:^var/log
+*.log
+*.log.*
+
+# Rotated/compressed logs if you want to exclude them as well
+*.log.gz
+*.log.[0-9]
+
+# InfluxDB Write-Ahead Log (WAL) directories and files
+# Path example: /var/lib/influxdb/engine/wal/<shard>/autogen/<partition>/_00002.wal
+re:^var/lib/influxdb/engine/wal
+*.wal
+
+# Optional: exclude other DB engine transient files (adjust to your systems)
+#re:^var/lib/mysql/.*-bin
+#re:^var/lib/postgresql/.*pg_xlog

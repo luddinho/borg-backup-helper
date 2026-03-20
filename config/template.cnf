@@ -1,0 +1,249 @@
+#!/bin/bash
+# Template configuration file for Borg backup scripts.
+# This file serves as a template for configuring the Borg backup scripts.
+# It contains the necessary parameters and settings for the backup process, including
+# remote connection details, backup retention policies, and other optional parameters.
+# Users can edit the values in the "USER INPUT SECTION" to match their environment and backup requirements.
+# The "USER INPUT OPTIONAL SECTION" contains additional parameters that can be customized if needed, but they have default values that should work for most cases.
+# The "INTERNAL PARAMETERS" section contains parameters that are derived from the user input and are used internally by the backup scripts. Users typically
+# do not need to modify the values in this section, as they are automatically set based on the user input and the configuration file's location and name.
+
+# Debugging flag
+# If you want to enable debugging for the backup scripts, you can set the `S_DEBUG_GLOBAL` variable to "true" in this template configuration file.
+# set the DEBUG varialbe to "true" to enable the global debugging flag in the sub-scripts
+S_DEBUG_GLOBAL="false"
+export S_DEBUG_GLOBAL
+
+
+# ====================================================================================================
+# USER INPUT SECTION
+# Edit the values in this section to match your environment.
+# ====================================================================================================
+
+# ------------------------------------
+# Remote parameters
+# The following parameters are used to define the remote SSH connection details
+# for the Borg backup repository. These parameters include the username, host,
+# port, SSH identity file, and the target directory on the remote server.
+# Note: If `target_local` is set, the backup will be stored locally and the remote parameters will be ignored.
+# Note: When using local backup, the `user`, `host`, `port`, and `identity` parameters will be ignored.
+# Example: user=username, host=remote.server.com, port=22, identity=/path/to/ssh/key, target=/path/to/remote/backup/directory
+
+## Username for the remote SSH connection
+#
+#
+user=
+
+
+## Hostname or IP address of the remote server
+#
+#
+host=
+
+
+## Port number for the remote SSH connection
+#
+#
+port=
+
+
+## Path to the SSH identity file for authentication
+#
+#
+identity=
+
+
+## Target directory on the remote server where the backups will be stored
+#
+#
+target=./$(hostname)
+
+
+# ------------------------------------
+# Local parameters
+# Target directory on the local server where the backups will be stored
+# If `target_local` is set, it will override the remote `target` parameter and the backup will be stored locally instead of remotely.
+# If `target_local` is empty, the backup will be stored remotely using the `target` parameter.
+# Note: When using local backup, the `user`, `host`, `port`, and `identity` parameters will be ignored.
+# Example: target_local=/path/to/local/backup/directory
+#
+#
+target_local=
+
+
+# ------------------------------------
+# Archive Name (optional override)
+# The following parameter is used to define the default name of the archive.
+# By default, the archive name is set to a combination of the hostname and the current date and time in the format "hostname-YYYYMMDD-HHMM".
+# You can customize the archive name by changing the value of the `ARCHIVE_NAME` variable.
+# Example: ARCHIVE_NAME="my_backup-$(date +%Y%m%d-%H%M)"
+# Note: The archive name can also be overridden when running the backup script by providing a different name as an argument, so this default value is just a fallback if no other name is provided.
+# Default archive name based on hostname and current date/time
+#
+#
+ARCHIVE_NAME="$(hostname)-$(date +%Y%m%d-%H%M)"
+export ARCHIVE_NAME
+
+
+# ====================================================================================================
+# USER INPUT OPTIONAL SECTION
+# Edit the values in this section to customize the backup configuration.
+# These parameters are optional and have default values, but can be overridden if needed.
+# ====================================================================================================
+#
+#
+# ------------------------------------
+# Directories and files (optional overrides)
+# These defaults are usually fine, but can be changed if needed.
+
+# ********************************************************
+# The BORG_BASE_DIR is the most important one, as it defines the base directory for the Borg backup repository.
+# The other directories and files are derived from this base directory,
+# so changing the BORG_BASE_DIR will also change the locations of the cache, config, security, and keys directories.
+# The default value for BORG_BASE_DIR is set to the user's home directory ($HOME), but you can change it to any other directory if you prefer to store your backups in a different location.
+#
+# Note: If you change the BORG_BASE_DIR, make sure to update the paths for the cache, config, security,
+# and keys directories accordingly, as they are derived from the BORG_BASE_DIR.
+#
+# Example: BORG_BASE_DIR=/path/to/backup/base/directory
+# Very useful when the the /root home direcotory space is limited and you want to store the backup metadata in a different location with more space.
+
+## Base directory for the Borg backup repository
+BORG_BASE_DIR=$HOME
+export BORG_BASE_DIR
+# ********************************************************
+
+## Cache directory for the Borg backup repository
+BORG_CACHE_DIR=$BORG_BASE_DIR/.cache/borg
+export BORG_CACHE_DIR
+
+## Config directory for the Borg backup repository
+BORG_CONFIG_DIR=$BORG_BASE_DIR/.config/borg
+export BORG_CONFIG_DIR
+
+## Security directory for the Borg backup repository
+BORG_SECURITY_DIR=$BORG_CONFIG_DIR/security
+export BORG_SECURITY_DIR
+
+## Keys directory for the Borg backup repository
+BORG_KEYS_DIR=$BORG_CONFIG_DIR/keys
+export BORG_KEYS_DIR
+
+
+# ------------------------------------
+# Prune Parameters (optional retention policy)
+# The following parameters are used to define the retention policy for the
+# Borg backup repository. These parameters include the number of days to keep
+# backups within the specified period, the number of the most recent backups
+# to keep, and the number of minutes, hourly, daily, weekly, monthly, and yearly
+# backups to keep.
+
+## Number of days to keep backups within the specified period
+## These values are recommended when using a 4-hour schedule,
+## as they provide a good balance between keeping enough backups for recovery and not consuming too much storage space.
+## But you can adjust these values based on your specific needs and storage capacity.
+##
+
+## Number of days to keep backups within the specified period
+## This value is recommended when using a 4-hour schedule, as it provides a good balance between keeping enough backups for recovery and not consuming too much storage space.
+KEEP_WITHIN="2d"
+export KEEP_WITHIN
+
+## Number of the most recent backups to keep
+KEEP_LAST=""
+export KEEP_LAST
+
+## Number of minutes to keep backups
+KEEP_MINUTELY=""
+export KEEP_MINUTELY
+
+## Number of hourly backups to keep
+## For a 4-hour schedule, 42 hourly buckets correspond to about 7 days (6 backups/day).
+KEEP_HOURLY="42"
+export KEEP_HOURLY
+
+## Number of daily backups to keep
+## For a 4-hour schedule, 14 daily buckets correspond to about 2 weeks (7 days/week).
+KEEP_DAILY="14"
+export KEEP_DAILY
+
+## Number of weekly backups to keep
+## For a 4-hour schedule, 8 weekly buckets correspond to about 2 months (4 weeks/month).
+KEEP_WEEKLY="8"
+export KEEP_WEEKLY
+
+## Number of monthly backups to keep
+## For a 4-hour schedule, 12 monthly buckets correspond to about 1 year (12 months/year).
+KEEP_MONTHLY="12"
+export KEEP_MONTHLY
+
+## Number of yearly backups to keep
+## For a 4-hour schedule, 3 yearly buckets correspond to about 3 years (1 year/year).
+KEEP_YEARLY="3"
+export KEEP_YEARLY
+
+
+# ====================================================================================================
+# INTERNAL PARAMETERS (usually no user changes needed below this line)
+# ====================================================================================================
+
+# ------------------------------------
+# Config Set
+# Name of config set, filename of *.cnf, *.excludes, *.lst, *.passwd
+# If `CONFIG_SET` is empty it will be derived from this config file's name.
+# When this file is sourced, ${BASH_SOURCE[0]} points to this file; fall
+# back to $0 when not available.
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+    CONFIG_FILE=$(realpath "${BASH_SOURCE[0]}")
+else
+    CONFIG_FILE=$(realpath "$0")
+fi
+CONFIG_DIR=$(dirname "$CONFIG_FILE")
+CONFIG_BASENAME=$(basename "$CONFIG_FILE")
+# Default CONFIG_SET to the config filename (without extension) if not set
+CONFIG_SET=${CONFIG_SET:-${CONFIG_BASENAME%.*}}
+export CONFIG_SET
+export CONFIG_DIR
+export CONFIG_FILE
+
+
+# ------------------------------------
+# Borg Parameters
+PASSWD_FILE="${CONFIG_DIR}/${CONFIG_SET}.passwd"
+PASSWD_FILE=$(realpath "$PASSWD_FILE")
+export PASSWD_FILE
+
+## Remote SSH connection
+BORG_RSH="ssh -i ${identity} -o IdentitiesOnly=yes -p ${port}"
+export BORG_RSH
+
+## Borg Repository Password
+BORG_PASSCOMMAND="cat ${PASSWD_FILE}"
+export BORG_PASSCOMMAND
+
+## Borg Repository Path
+## Local Path overrides remote if set
+if [ -n "$target_local" ]; then
+    BORG_REPO="$target_local"
+else
+    ## Remote Path
+    if [[ "$target" == /* ]]; then
+        target="${target#/}"
+    fi
+    BORG_REPO="ssh://${user}@${host}/${target}"
+fi
+
+export BORG_REPO
+
+
+# ------------------------------------
+# Pattern and Exclude files
+## Pattern file containing the list of patterns to include in the backup
+PATTERNFILE="${CONFIG_DIR}/${CONFIG_SET}.lst"
+PATTERNFILE=$(realpath "$PATTERNFILE")
+export PATTERNFILE
+
+## Exclude file containing the list of patterns to exclude from the backup
+EXCLUDEFILE="${CONFIG_DIR}/${CONFIG_SET}.excludes"
+EXCLUDEFILE=$(realpath "$EXCLUDEFILE")
+export EXCLUDEFILE
