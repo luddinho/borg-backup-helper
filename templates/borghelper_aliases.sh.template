@@ -1,0 +1,75 @@
+# Default preset (generic Linux host)
+BORG_HELPER_BIN='/home/projects/borg-backup-helper/bin/borg-backup-helper.sh'
+BORG_CONFIG_BASE='/home/projects/borg-backup-helper/config'
+
+
+# Format: alias_suffix:command
+BORG_OPS=(
+  'benchmark:benchmark'
+  'break_lock:break-lock'
+  'create:create'
+  'check:check'
+  'compact:compact'
+  'config:config'
+  'delete:delete'
+  'diff:diff'
+  'export_tar:export-tar'
+  'extract:extract'
+  'import_tar:import-tar'
+  'info:info'
+  'init:init'
+  'key_change-passphrase:key --change-passphrase'
+  'key_export:key --export'
+  'list:list'
+  'mount:mount'
+  'umount:umount'
+  'prune:prune'
+  'rename:rename'
+  'upgrade:upgrade'
+  'with_lock:with-lock'
+)
+
+borg_define_alias_block() {
+  local alias_prefix="$1"
+  local config_rel="$2"
+  local config_file="${BORG_CONFIG_BASE}/${config_rel}/${config_rel}.cnf"
+  local item alias_suffix cmd
+
+  eval "alias ${alias_prefix}='${BORG_HELPER_BIN} --config-file ${config_file}'"
+
+  for item in "${BORG_OPS[@]}"; do
+    alias_suffix="${item%%:*}"
+    cmd="${item#*:}"
+    eval "alias ${alias_prefix}_${alias_suffix}='${BORG_HELPER_BIN} --config-file ${config_file} ${cmd}'"
+  done
+}
+
+# Usage examples:
+# Add a new profile block:
+# e.g. the config set is called host_to_target1 and the config file is located at /home/projects/borg-backup-helper/config/host_to_target1/host_to_target1.cnf
+# Then the following aliases will be created:
+# borg_target1, borg_target1_benchmark, borg_target1_break_lock, borg_target1_create, etc.
+#
+# Disable a profile block:
+# Comment out the related borg_define_alias_block line below.
+#
+# Remove a profile block permanently:
+# Delete the related borg_define_alias_block line below.
+
+# Example:
+# If you have 2 config sets, host_to_target1 and host_to_target2, organized as follows:
+#
+# /home/projects/borg-backup-helper/config/host_to_target1/host_to_target1.cnf
+# /home/projects/borg-backup-helper/config/host_to_target2/host_to_target2.cnf
+#
+# then you can create 2 alias blocks like this:
+#
+#                         alias_prefix    config_rel
+# borg_define_alias_block borg_target1    host_to_target1
+# borg_define_alias_block borg_target2    host_to_target2
+
+borg_define_alias_block   borg_target1    host_to_target1
+borg_define_alias_block   borg_target2    host_to_target2
+
+# etc.
+# add more blocks as needed

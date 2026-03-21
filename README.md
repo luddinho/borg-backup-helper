@@ -4,7 +4,7 @@ Language: 🇬🇧 English | [🇩🇪 Deutsch](README.de.md)
 
 `borg-backup-helper` is a Bash-based command wrapper around [BorgBackup](https://www.borgbackup.org/) that makes day-to-day backup operations easier, more consistent, and easier to automate.
 
-Instead of remembering long `borg` commands and environment variables for every run, you define one config set and call a single entrypoint script.
+Instead of remembering long `borg` commands and environment variables for every run, you define one config set (which can also be organized in subdirectories) and call a single entrypoint script.
 
 ## Motivation
 
@@ -29,6 +29,7 @@ This project puts those settings into reusable config files and provides subcomm
 
 ## Repository layout
 
+
 ```text
 .
 ├── bin
@@ -36,17 +37,26 @@ This project puts those settings into reusable config files and provides subcomm
 │   ├── cmd
 │   │   └── {command-specific wrappers}.sh
 │   └── result.sh
-└── config
-	├── template.cnf
-	├── template.excludes
-	├── template.lst
-	└── template.passwd
+├── config
+│   ├── template.cnf
+│   ├── template.excludes
+│   ├── template.lst
+│   ├── template.passwd
+│   └── config-set-1/
+│       ├── server1.cnf
+│       ├── server1.lst
+│       ├── server1.excludes
+│       └── server1.passwd
+└── templates
+    └── borghelper_aliases.sh.template
 ```
 
 - `bin/borg-backup-helper.sh` – main entrypoint
 - `bin/cmd/*.sh` – command-specific wrappers (compactly shown above)
 - `bin/result.sh` – standardized result output
 - `config/template.*` – config, include/exclude, and passphrase templates
+- `config/<subdir>/*` – config sets can be clustered in subdirectories for organization (e.g., by environment, customer, or server group)
+- `templates/borghelper_aliases.sh.template` – template for generating per-config shell aliases
 
 ## Requirements
 
@@ -59,16 +69,26 @@ This project puts those settings into reusable config files and provides subcomm
 
 ### 1) Prepare a config set
 
-Copy templates and choose a config set name.
 
-Example config set name: `myserver_remote`
+Copy templates and choose a config set name. Config sets can also be grouped in subdirectories (e.g., `config/config-set-1/myserver_remote.cnf`).
 
-Create files in `config/`:
+Example config set name: `myserver_remote` or as a subdirectory: `config-set-1/myserver_remote`
 
-- `myserver_remote.cnf`
-- `myserver_remote.lst`
-- `myserver_remote.excludes`
-- `myserver_remote.passwd`
+Create files in `config/` or a subdirectory:
+
+- `myserver_remote.cnf` (or `config-set-1/myserver_remote.cnf`)
+- `myserver_remote.lst` (or `config-set-1/myserver_remote.lst`)
+- `myserver_remote.excludes` (or `config-set-1/myserver_remote.excludes`)
+- `myserver_remote.passwd` (or `config-set-1/myserver_remote.passwd`)
+
+Purpose of each file:
+
+- `.cnf` - main configuration: repository target, SSH settings, archive naming, retention defaults, and Borg environment overrides
+- `.lst` - Borg patterns file used as `--patterns-from`; defines backup roots and include or exclude rules for `create`
+- `.excludes` - Borg exclude file used as `--exclude-from`; contains additional exclude-only patterns, one per line
+- `.passwd` - plain-text repository passphrase read by `BORG_PASSCOMMAND`
+
+You can therefore omit `CONFIG_SET=` when the config file is named accordingly or when using per-config subfolders (e.g., `config/config-set-1/myserver_remote.cnf` will yield `CONFIG_SET=myserver_remote`).
 
 ### 2) Fill config values
 
@@ -80,10 +100,8 @@ Edit `config/myserver_remote.cnf` and set at least:
 - `identity=/path/to/ssh_key`
 - `target=./$(hostname)` (or custom target)
 
-Note: `CONFIG_SET` is optional. If left empty it will be derived from the
-config filename (for example `myserver_remote.cnf` will yield
-`CONFIG_SET=myserver_remote`). You can therefore omit `CONFIG_SET=` when the
-config file is named accordingly or when using per-config subfolders.
+Note: `CONFIG_SET` is optional. If left empty it will be derived from the config filename (for example `myserver_remote.cnf` will yield `CONFIG_SET=myserver_remote`).
+You can therefore omit `CONFIG_SET=` when the config file is named accordingly or when using per-config subfolders (e.g., `config/config-set-1/myserver_remote.cnf` will yield `CONFIG_SET=myserver_remote`).
 
 The script computes and exports:
 
@@ -133,6 +151,86 @@ chmod 600 config/myserver_remote.passwd
 
 `--config-file` is mandatory.
 
+## Optional shell aliases (bash/zsh)
+
+The template `templates/borghelper_aliases.sh.template` helps you create short aliases per config set, so you do not need to type `--config-file` for every command.
+
+### 1) Copy the template to a user-owned location
+
+```bash
+mkdir -p ~/.config/borg-backup-helper
+cp ./templates/borghelper_aliases.sh.template ~/.config/borg-backup-helper/aliases.sh
+chmod 600 ~/.config/borg-backup-helper/aliases.sh
+```
+
+### 2) Configure paths and profile blocks
+
+Edit `~/.config/borg-backup-helper/aliases.sh` and set:
+
+- `BORG_HELPER_BIN` to your absolute `borg-backup-helper.sh` path
+- `BORG_CONFIG_BASE` to your absolute `config` directory path
+
+Then define one `borg_define_alias_block` line per config set:
+
+```bash
+# alias_prefix      config_rel
+borg_define_alias_block borg_target1 config-set-1
+borg_define_alias_block borg_target2 config-set-2
+```
+
+How `config_rel` works:
+
+- For `config/config-set-1/config-set-1.cnf`, use `config-set-1`
+- The template resolves `${BORG_CONFIG_BASE}/${config_rel}/${config_rel}.cnf`
+
+### 3) Integrate into your shell startup
+
+For `~/.bashrc`:
+
+```bash
+[ -f "$HOME/.config/borg-backup-helper/aliases.sh" ] && source "$HOME/.config/borg-backup-helper/aliases.sh"
+```
+
+For `~/.zshrc`:
+
+```bash
+[ -f "$HOME/.config/borg-backup-helper/aliases.sh" ] && source "$HOME/.config/borg-backup-helper/aliases.sh"
+```
+
+Reload your shell:
+
+```bash
+source ~/.bashrc   # or: source ~/.zshrc
+```
+
+### 4) Use the generated aliases
+
+Examples for prefix `borg_target1`:
+
+Style A - base alias + command:
+
+```bash
+borg_target1 create
+borg_target1 prune
+borg_target1 list
+```
+
+Style B - predefined command aliases:
+
+```bash
+borg_target1_create --path /etc --path /home
+borg_target1_prune --keep-daily 7 --keep-weekly 4 --keep-monthly 6
+borg_target1_list
+```
+
+`borg_target1` alone runs the helper with the selected config.
+
+Notes:
+
+- Alias names are generated from `BORG_OPS` in the template.
+- Disable one profile by commenting out its `borg_define_alias_block` line.
+- Add more profiles by adding more `borg_define_alias_block` lines.
+
 ## Available commands
 
 - `benchmark`
@@ -164,6 +262,98 @@ For command-specific options:
 ```
 
 ## Configuration details for custom needs
+
+### Config set files
+
+Each config set is normally made of four files with the same base name:
+
+- `<CONFIG_SET>.cnf`
+- `<CONFIG_SET>.lst`
+- `<CONFIG_SET>.excludes`
+- `<CONFIG_SET>.passwd`
+
+The helper resolves all of them relative to the selected config file directory:
+
+- `PASSWD_FILE=${CONFIG_DIR}/${CONFIG_SET}.passwd`
+- `PATTERNFILE=${CONFIG_DIR}/${CONFIG_SET}.lst`
+- `EXCLUDEFILE=${CONFIG_DIR}/${CONFIG_SET}.excludes`
+
+This means a config set stays self-contained when you place it in its own subdirectory.
+
+### `.cnf` - main helper configuration
+
+Use this file to define how the helper should reach and operate on the repository:
+
+- remote setup: `user`, `host`, `port`, `identity`, `target`
+- local setup: `target_local`
+- archive naming: `ARCHIVE_NAME`
+- retention defaults for `prune`: `KEEP_*`
+- Borg local metadata directories: `BORG_BASE_DIR`, `BORG_CACHE_DIR`, `BORG_CONFIG_DIR`, `BORG_SECURITY_DIR`, `BORG_KEYS_DIR`
+- debugging: `S_DEBUG_GLOBAL`
+
+The helper derives `BORG_RSH`, `BORG_PASSCOMMAND`, `BORG_REPO`, `PATTERNFILE`, and `EXCLUDEFILE` from this file.
+
+### `.lst` - include and root definition file
+
+This file is passed to Borg as a patterns file via `--patterns-from`.
+
+Use it to define:
+
+- which root paths Borg should recurse into
+- which pattern style should be used by default
+- optional include and exclude rules for backup selection
+
+The template uses Borg's pattern-file syntax, for example:
+
+- `P sh` sets the default pattern style to shell-style patterns
+- `R /etc` adds `/etc` as a recursion root
+- more `R` lines add more top-level paths to the backup
+
+Important behavior:
+
+- `.lst` is the right place for defining backup roots such as `/etc`, `/home`, `/var`
+- it can contain both includes and excludes when you want one ordered pattern set
+- it follows Borg `patterns-from` semantics, so `borg help patterns` is the relevant reference
+
+### `.excludes` - exclude-only file
+
+This file is passed to Borg as `--exclude-from` and contains one exclude pattern per line.
+
+Use it for paths you never want in the archive, for example:
+
+- caches
+- downloads
+- temporary files
+- log directories
+- transient database WAL files
+
+Important behavior:
+
+- `.excludes` is exclude-only; unlike `.lst`, it does not define recursion roots
+- Borg trims empty lines and lines beginning with `#`, so comments are safe here
+- the file can use Borg pattern prefixes such as `re:` or `fm:`
+- patterns must match archived paths, which usually do not start with `/`
+
+In practice:
+
+- use `.lst` to say what should be considered for backup
+- use `.excludes` to remove noisy or transient paths from that set
+
+To validate your rules safely, run `create` with Borg dry-run style output, for example:
+
+```bash
+./bin/borg-backup-helper.sh --config-file ./config/myserver_remote.cnf create --dry-run --list
+```
+
+### `.passwd` - repository passphrase file
+
+This file contains the repository passphrase as plain text, typically a single line.
+
+Important behavior:
+
+- it is read by `BORG_PASSCOMMAND="cat ${PASSWD_FILE}"`
+- it should be protected with strict permissions
+- it should not be committed to version control
 
 ### Remote repository setup
 
