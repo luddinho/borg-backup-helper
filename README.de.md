@@ -182,7 +182,7 @@ Für ein lokales Ziel `BORG_REPO` in der Konfiguration auf einen lokalen Pfad se
 
 Standardname:
 
-- `$(hostname)-$(date +%Y-%m-%d-%H%M%S)`
+- `$(hostname)-$(date +%Y%m%d-%H%M)`
 
 Kann beim `create`-Aufruf überschrieben werden.
 

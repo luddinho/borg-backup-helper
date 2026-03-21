@@ -182,7 +182,7 @@ Use a local path by setting `BORG_REPO` to local target in your config (see comm
 
 Default archive name is:
 
-- `$(hostname)-$(date +%Y-%m-%d-%H%M%S)`
+- `$(hostname)-$(date +%Y%m%d-%H%M)`
 
 You can override with command arguments in `create`.
 
