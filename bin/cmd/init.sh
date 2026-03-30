@@ -193,9 +193,9 @@ fi
 
 # Check if the ENCRYPTION has been selected
 if [ -z "$ENCRYPTION" ]; then
-    echo "\n-----------------------------------------------------------------------------------------------------------------------"
-    echo "Encryption mode is not set. Please select the encryption mode for the repository:"
-    echo "-----------------------------------------------------------------------------------------------------------------------\n"
+    printf "\n-----------------------------------------------------------------------------------------------------------------------\n"
+    printf "Encryption mode is not set. Please select the encryption mode for the repository:\n"
+    printf "-----------------------------------------------------------------------------------------------------------------------\n\n"
     PS3="Select encryption mode (or abort): "
     options=(
         "repokey (default, AES-CTR + HMAC-SHA256)"
