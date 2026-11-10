@@ -30,11 +30,22 @@ re:^root/.local/share/Trash
 */#recycle
 
 # -------------------------
+# Virtual filesystems (must be excluded - exist only in RAM)
+# These cause infinite loops or crashes if backed up
+re:^proc
+re:^sys
+re:^dev
+re:^run
+
+# -------------------------
 # Excludes for System files
+re:^tmp
+re:^var/tmp
 re:^var/cache
 re:^var/lock
 re:^var/run
-re:^var/tmp
+re:^var/lib/apt/lists
+re:^var/lib/dhcp
 
 # -------------------------
 # Recommended excludes for log files and database WAL files
@@ -59,3 +70,112 @@ re:^var/lib/influxdb/engine/wal
 # Optional: exclude other DB engine transient files (adjust to your systems)
 #re:^var/lib/mysql/.*-bin
 #re:^var/lib/postgresql/.*pg_xlog
+
+# -------------------------
+# Socket files and pipes (cannot be backed up)
+# These cause errors if Borg attempts to back them up
+re:^var/run/.*\.sock$
+re:^run/.*\.sock$
+re:^tmp/.*\.sock$
+re:^var/spool/.*\.sock$
+
+# -------------------------
+# Package manager caches (can be regenerated with apt clean, yum clean, etc.)
+re:^var/lib/apt/cache
+re:^var/cache/apt
+re:^var/lib/yum/cache
+re:^var/cache/yum
+re:^var/lib/pacman/pkg
+re:^var/cache/pacman
+re:^var/lib/dnf/cache
+re:^var/cache/dnf
+
+# -------------------------
+# Distribution-specific caches
+re:^var/lib/snapd/cache
+re:^var/lib/flatpak/cache
+
+# -------------------------
+# Spool directories (transient print/mail data)
+re:^var/spool/mail
+re:^var/spool/cups
+
+# -------------------------
+# Temporary editor/IDE files
+*.tmp
+*.bak
+*~
+*.swp
+*.swo
+.*.swp
+
+# -------------------------
+# IDE/Editor cache directories
+.vscode/cache
+.idea/cache
+.sublime-cache
+*/.vscode/cache
+*/.idea/cache
+
+# -------------------------
+# Application caches that regenerate on startup
+# (Node.js, Python, Ruby, Java, Maven, Gradle, etc.)
+re:^home/([^/])+/.npm
+re:^home/([^/])+/.node-gyp
+re:^home/([^/])+/.gem
+re:^home/([^/])+/.gradle
+re:^home/([^/])+/.m2
+re:^home/([^/])+/.cargo/registry/cache
+re:^root/.npm
+re:^root/.node-gyp
+re:^root/.gem
+re:^root/.gradle
+re:^root/.m2
+re:^root/.cargo/registry/cache
+
+# -------------------------
+# Python cache files and directories
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.tox
+.eggs
+*.egg-info
+dist
+build
+
+# -------------------------
+# Browser caches
+re:^home/([^/])+/.config/google-chrome/Default/Cache
+re:^home/([^/])+/.config/chromium/Default/Cache
+re:^home/([^/])+/.mozilla/firefox/.*\.default/cache
+re:^root/.config/google-chrome/Default/Cache
+re:^root/.config/chromium/Default/Cache
+re:^root/.mozilla/firefox/.*\.default/cache
+
+# -------------------------
+# Database temporary/backup files
+*.sql.bak
+*.sql.tmp
+*.db-journal
+*.db-shm
+*.db-wal
+
+# -------------------------
+# Network-related temporary files and caches
+re:^var/lib/dhcp/dhclient.*
+re:^var/lib/NetworkManager/cache
+
+# -------------------------
+# systemd and init system caches
+re:^var/lib/systemd/coredumps
+re:^var/cache/systemd
+
+# -------------------------
+# System recovery/maintenance directories
+/lost+found
+re:^var/lib/apt/periodic
+re:^var/lib/update-notifier
